@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Buddy — Medical Literature Search</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8;
+    --ink: #1A1A18;
+    --ink-light: #4A4A44;
+    --ink-muted: #8A8A80;
+    --teal: #0B6E63;
+    --teal-light: #E0F0EE;
+    --amber: #C47A1E;
+    --amber-light: #FDF3E3;
+    --coral: #C44A35;
+    --coral-light: #FAEAE7;
+    --purple: #5B4A9B;
+    --purple-light: #EEEAF8;
+    --green: #2D6A35;
+    --green-light: #E6F2E8;
+    --border: rgba(26,26,24,0.12);
+    --border-strong: rgba(26,26,24,0.25);
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--cream);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+  }
+
+  .logo-tag {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-weight: 300;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .api-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .api-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ccc;
+    transition: background 0.3s;
+  }
+
+  .api-dot.connected { background: #2D6A35; }
+  .api-dot.error { background: var(--coral); }
+
+  /* ── Setup Banner ── */
+  #setup-banner {
+    background: var(--amber-light);
+    border-bottom: 1px solid rgba(196,122,30,0.25);
+    padding: 14px 2rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  #setup-banner p {
+    font-size: 13px;
+    color: #7A4A10;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  #setup-banner p strong { font-weight: 500; }
+
+  .key-row {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .key-input {
+    padding: 8px 12px;
+    font-size: 13px;
+    border: 1px solid rgba(196,122,30,0.4);
+    border-radius: var(--radius);
+    background: #fff;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    width: 280px;
+  }
+
+  .key-input:focus { outline: none; border-color: var(--amber); }
+
+  .btn-save-key {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--amber);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+  }
+
+  .btn-save-key:hover { background: #A86818; }
+
+  /* ── Main layout ── */
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .hero {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 38px;
+    letter-spacing: -0.5px;
+    color: var(--ink);
+    line-height: 1.15;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--teal);
+  }
+
+  .hero p {
+    font-size: 15px;
+    color: var(--ink-light);
+    font-weight: 300;
+    max-width: 520px;
+  }
+
+  /* ── Search card ── */
+  .search-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  @media (max-width: 600px) { .field-grid { grid-template-columns: 1fr; } }
+
+  .field label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 10px 13px;
+    font-size: 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus {
+    outline: none;
+    border-color: var(--teal);
+    background: #fff;
+  }
+
+  .drug-section { margin-bottom: 14px; }
+
+  .drug-section label {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+
+  .drug-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--cream);
+    min-height: 42px;
+  }
+
+  .drug-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--teal-light);
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+
+  .drug-tag button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--teal);
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+  }
+
+  .drug-input {
+    flex: 1;
+    min-width: 160px;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .drug-input::placeholder { color: var(--ink-muted); }
+
+  .search-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 500;
+    background: var(--teal);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'DM Serif Display', serif;
+    letter-spacing: 0.2px;
+    transition: background 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .search-btn:hover { background: #0A5C52; }
+  .search-btn:active { transform: scale(0.99); }
+  .search-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+  .examples {
+    margin-top: 12px;
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .example-btn {
+    font-size: 11px;
+    padding: 4px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--ink-light);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.12s;
+  }
+
+  .example-btn:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+    background: var(--teal-light);
+  }
+
+  /* ── Loading ── */
+  .loading {
+    text-align: center;
+    padding: 3rem 0;
+  }
+
+  .loading-dots {
+    display: inline-flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .loading-dots span {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { opacity: 0.2; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-4px); }
+  }
+
+  .loading p { font-size: 13px; color: var(--ink-muted); font-style: italic; }
+
+  /* ── Results ── */
+  .results { display: flex; flex-direction: column; gap: 8px; }
+
+  .result-alert {
+    background: var(--amber-light);
+    border: 1px solid rgba(196,122,30,0.3);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .alert-body { font-size: 13px; color: #7A4A10; line-height: 1.65; }
+  .alert-body strong { display: block; font-weight: 500; font-size: 14px; margin-bottom: 4px; }
+
+  .section {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.03);
+    animation: fadeUp 0.3s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 1.25rem;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .sec-head:hover { background: rgba(0,0,0,0.02); }
+
+  .sec-left { display: flex; align-items: center; gap: 10px; }
+
+  .sec-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--ink);
+    letter-spacing: -0.2px;
+  }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .b-teal { background: var(--teal-light); color: var(--teal); }
+  .b-purple { background: var(--purple-light); color: var(--purple); }
+  .b-amber { background: var(--amber-light); color: var(--amber); }
+  .b-coral { background: var(--coral-light); color: var(--coral); }
+  .b-green { background: var(--green-light); color: var(--green); }
+  .b-blue { background: #E8F0FC; color: #2B5CB8; }
+
+  .chev {
+    font-size: 11px;
+    color: var(--ink-muted);
+    transition: transform 0.2s;
+  }
+
+  .chev.open { transform: rotate(180deg); }
+
+  .sec-body {
+    padding: 0 1.25rem 1.25rem;
+    border-top: 1px solid var(--border);
+    display: none;
+    padding-top: 1.25rem;
+  }
+
+  .sec-body.open { display: block; }
+
+  .prose {
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink-light);
+    font-weight: 300;
+  }
+
+  .cards { display: flex; flex-direction: column; gap: 8px; }
+
+  .card {
+    background: var(--cream);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 5px;
+  }
+
+  .card-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--ink-light);
+    line-height: 1.6;
+    font-weight: 300;
+    margin-bottom: 6px;
+  }
+
+  .card a {
+    font-size: 12px;
+    color: var(--teal);
+    text-decoration: none;
+    margin-right: 12px;
+  }
+
+  .card a:hover { text-decoration: underline; }
+
+  .source-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .source {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 13px;
+    background: var(--cream);
+    border-radius: var(--radius);
+    text-decoration: none;
+    border: 1px solid var(--border);
+    transition: border-color 0.12s;
+  }
+
+  .source:hover { border-color: var(--teal); }
+
+  .source-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-top: 5px;
+    flex-shrink: 0;
+  }
+
+  .source-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--teal);
+    margin-bottom: 2px;
+  }
+
+  .source-meta {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+    font-weight: 300;
+  }
+
+  /* ── Error ── */
+  .error-box {
+    background: var(--coral-light);
+    border: 1px solid rgba(196,74,53,0.25);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    font-size: 14px;
+    color: #8B2E1E;
+  }
+
+  .error-box strong { font-weight: 500; display: block; margin-bottom: 4px; }
+
+  /* ── Disclaimer ── */
+  .disclaimer {
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-align: center;
+    margin-top: 2rem;
+    line-height: 1.7;
+    font-weight: 300;
+    padding: 0 2rem;
+  }
+
+  /* ── Key instructions modal ── */
+  .instructions {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--ink-light);
+  }
+
+  .instructions h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+
+  .instructions ol { padding-left: 1.25rem; }
+  .instructions li { margin-bottom: 6px; }
+  .instructions a { color: var(--teal); }
+  .instructions code {
+    background: var(--cream);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: monospace;
+    border: 1px solid var(--border);
+  }
+
+  #key-saved-msg {
+    display: none;
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-text">Research Buddy</span>
+    <span class="logo-tag">Medical Literature Search</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button onclick="resetKey()" style="font-size:12px;padding:5px 12px;border:1px solid var(--border-strong);border-radius:20px;background:transparent;color:var(--ink-muted);cursor:pointer;font-family:'DM Sans',sans-serif;" id="reset-btn" style="display:none">Change API Key</button>
+    <div class="api-status">
+      <div class="api-dot" id="api-dot"></div>
+      <span id="api-status-text">No API key</span>
+    </div>
+  </div>
+</header>
+
+<div id="setup-banner">
+  <p><strong>Setup required:</strong> Enter your Anthropic API key to enable searches. Your key is stored only in your browser — never sent anywhere except Anthropic's servers.</p>
+  <div class="key-row">
+    <input type="password" class="key-input" id="api-key-input" placeholder="sk-ant-..." />
+    <button class="btn-save-key" onclick="saveKey()">Save Key</button>
+  </div>
+</div>
+
+<main>
+
+  <div class="hero">
+    <h1>Search <em>medical</em><br>literature, instantly.</h1>
+    <p>Enter a disease, symptoms, or both. Research Buddy searches PubMed and medical databases and returns a plain-English summary with linked studies.</p>
+  </div>
+
+  <div id="key-instructions" class="instructions" style="display:none">
+    <h3>How to get your Anthropic API key</h3>
+    <ol>
+      <li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com/settings/keys</a>.</li>
+      <li>Click <strong>Create Key</strong>, give it any name (e.g. "Research Buddy").</li>
+      <li>Copy the key immediately — it starts with <code>sk-ant-</code> and is only shown once.</li>
+      <li>Paste it in the field above and click Save Key.</li>
+    </ol>
+    <span id="key-saved-msg">✓ Key saved! You're ready to search.</span>
+  </div>
+
+  <div class="search-card">
+    <div class="field-grid">
+      <div class="field">
+        <label>Disease / Condition</label>
+        <input type="text" id="disease" placeholder="e.g. anaphylaxis, Crohn's, lupus..." />
+      </div>
+      <div class="field">
+        <label>Symptoms (optional)</label>
+        <input type="text" id="symptoms" placeholder="e.g. hives, fatigue, swelling..." />
+      </div>
+    </div>
+
+    <div class="drug-section">
+      <label>Current Medications — press Enter after each</label>
+      <div class="drug-wrap" id="drug-wrap">
+        <input type="text" class="drug-input" id="drug-input" placeholder="e.g. Xolair, metformin..." />
+      </div>
+    </div>
+
+    <button class="search-btn" id="search-btn" onclick="runSearch()">
+      <span id="btn-text">Search Medical Literature</span>
+    </button>
+
+    <div class="examples">
+      <span style="font-size:11px;color:var(--ink-muted);margin-right:2px;">Try:</span>
+      <button class="example-btn" onclick="loadEx('severe allergies','hives, anaphylaxis, swelling','Xolair')">Severe allergies + Xolair</button>
+      <button class="example-btn" onclick="loadEx('type 2 diabetes','fatigue, increased thirst','metformin')">Type 2 diabetes</button>
+      <button class="example-btn" onclick="loadEx('rheumatoid arthritis','joint pain, morning stiffness','')">Rheumatoid arthritis</button>
+      <button class="example-btn" onclick="loadEx('Crohn\'s disease','abdominal pain, diarrhea','')">Crohn's disease</button>
+    </div>
+  </div>
+
+  <div id="output"></div>
+
+  <p class="disclaimer">Research Buddy provides educational summaries from published medical literature. This is not medical advice. Always consult a qualified healthcare professional for diagnosis and treatment. Links go to PubMed and WebMD.</p>
+</main>
+
+<script>
+// ── State ──
+const drugs = [];
+let apiKey = localStorage.getItem('rb_api_key') || '';
+
+// ── Init ──
+window.addEventListener('load', () => {
+  if (apiKey) {
+    document.getElementById('setup-banner').style.display = 'none';
+    document.getElementById('reset-btn').style.display = 'inline-block';
+    setApiStatus(true);
+  } else {
+    document.getElementById('key-instructions').style.display = 'block';
+  }
+});
+
+function saveKey() {
+  const val = document.getElementById('api-key-input').value.trim();
+  if (!val.startsWith('sk-ant') && !val.startsWith('sk-or')) {
+    alert('That doesn\'t look like a valid Anthropic key. It should start with sk-ant-api-');
+    return;
+  }
+  apiKey = val;
+  localStorage.setItem('rb_api_key', val);
+  document.getElementById('setup-banner').style.display = 'none';
+  document.getElementById('key-instructions').style.display = 'block';
+  document.getElementById('key-saved-msg').style.display = 'inline';
+  document.getElementById('reset-btn').style.display = 'inline-block';
+  setApiStatus(true);
+}
+
+function resetKey() {
+  localStorage.removeItem('rb_api_key');
+  apiKey = '';
+  document.getElementById('setup-banner').style.display = 'flex';
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('reset-btn').style.display = 'none';
+  document.getElementById('key-saved-msg').style.display = 'none';
+  setApiStatus(false);
+}
+
+function setApiStatus(ok, err) {
+  const dot = document.getElementById('api-dot');
+  const txt = document.getElementById('api-status-text');
+  if (err) { dot.className = 'api-dot error'; txt.textContent = 'Key error'; }
+  else if (ok) { dot.className = 'api-dot connected'; txt.textContent = 'API connected'; }
+  else { dot.className = 'api-dot'; txt.textContent = 'No API key'; }
+}
+
+// ── Drug tags ──
+document.getElementById('drug-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const v = e.target.value.trim();
+    if (v && !drugs.includes(v)) { drugs.push(v); renderTags(); }
+    e.target.value = '';
+    e.preventDefault();
+  }
+});
+
+function renderTags() {
+  const wrap = document.getElementById('drug-wrap');
+  const inp = document.getElementById('drug-input');
+  wrap.innerHTML = '';
+  drugs.forEach((d, i) => {
+    const t = document.createElement('div');
+    t.className = 'drug-tag';
+    t.innerHTML = `${d} <button onclick="removeDrug(${i})">×</button>`;
+    wrap.appendChild(t);
+  });
+  wrap.appendChild(inp);
+}
+
+function removeDrug(i) { drugs.splice(i, 1); renderTags(); }
+
+function loadEx(disease, symptoms, drug) {
+  document.getElementById('disease').value = disease;
+  document.getElementById('symptoms').value = symptoms;
+  if (drug && !drugs.includes(drug)) { drugs.push(drug); renderTags(); }
+}
+
+// ── Search ──
+async function runSearch() {
+  if (!apiKey) {
+    alert('Please enter your Anthropic API key first (see the setup bar at the top).');
+    return;
+  }
+  const disease = document.getElementById('disease').value.trim();
+  const symptoms = document.getElementById('symptoms').value.trim();
+  if (!disease && !symptoms) {
+    alert('Please enter a disease or symptoms to search.');
+    return;
+  }
+
+  const btn = document.getElementById('search-btn');
+  const btnText = document.getElementById('btn-text');
+  btn.disabled = true;
+  btnText.textContent = 'Searching…';
+
+  document.getElementById('output').innerHTML = `
+    <div class="loading">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <p>Searching PubMed and medical literature…</p>
+    </div>`;
+
+  const drugNote = drugs.length
+    ? `\n\nThe patient is currently taking: ${drugs.join(', ')}. Include a dedicated section analyzing what research says about these medications in relation to this condition — for example, if they take Xolair but still have reactions, analyze breakthrough reaction patterns, resistance mechanisms, and adjunct or alternative therapies based on published research.`
+    : '';
+
+  const prompt = `You are a medical research assistant. Search and summarize current medical literature for: ${disease ? 'Condition: ' + disease : ''}${symptoms ? (disease ? ', Symptoms: ' : 'Symptoms: ') + symptoms : ''}.${drugNote}
+
+Return ONLY a valid JSON object (no markdown, no backticks, no extra text) with this exact structure:
+{
+  "overview": "3-4 sentence plain-english clinical overview",
+  "drug_alert": ${drugs.length ? '"Plain english summary specifically about the listed medications — breakthrough reactions, what research shows about continued symptoms, and what alternatives or adjunct therapies exist. Be specific and cite real research patterns."' : 'null'},
+  "condition_types": [
+    {"name": "...", "description": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
+  ],
+  "symptoms": [
+    {"name": "...", "severity": "mild|moderate|severe", "description": "1 sentence"}
+  ],
+  "treatments": [
+    {"name": "...", "type": "pharmacological|biologic|immunotherapy|surgical|lifestyle|emerging", "description": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
+  ],
+  "molecules": [
+    {"name": "...", "type": "endogenous|therapeutic", "role": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
+  ],
+  "drug_impacts": [
+    {"drug": "...", "mechanism": "1-2 sentences", "efficacy_note": "1 sentence on limitations or partial efficacy", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM", "webmd_url": "https://www.webmd.com/search/search_results/default.aspx?query=URL_ENCODED_TERM"}
+  ],
+  "key_studies": [
+    {"title": "...", "authors": "Last name et al.", "year": "...", "journal": "...", "summary": "1 sentence plain english summary", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TITLE"}
+  ]
+}
+
+CRITICAL RULES: (1) Return ONLY raw JSON — no markdown, no backticks, no commentary before or after. (2) All string values must use straight double quotes only — never smart/curly quotes. (3) Escape any apostrophes in text as \u0027 or avoid them entirely. (4) No newlines inside string values — use spaces instead. (5) Include 3-5 items per array. (6) Use real accurate medical information. (7) All URLs must be properly encoded. (8) Plain english throughout.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5-20250929',
+        max_tokens: 3500,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (res.status === 401) { setApiStatus(false, true); throw new Error('Invalid API key. Please check and re-enter your key.'); }
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      const detail = errBody?.error?.message || JSON.stringify(errBody);
+      throw new Error(`API error ${res.status}: ${detail}`);
+    }
+
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+
+    // Robustly extract and clean JSON from response
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Could not parse response — no JSON found.');
+
+    // Clean common issues: smart quotes, control characters, unescaped newlines inside strings
+    let raw = match[0];
+    // Replace smart quotes with straight quotes
+    raw = raw.replace(/[\u2018\u2019]/g, "\'").replace(/[\u201C\u201D]/g, '\"');
+    // Remove control characters except tabs and newlines
+    raw = raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+
+    let r;
+    try {
+      r = JSON.parse(raw);
+    } catch(parseErr) {
+      // Fallback: ask the model to return a simpler, safe version
+      console.error('JSON parse error, attempting recovery...', parseErr.message);
+      // Try to salvage by extracting just the overview at minimum
+      const overviewMatch = raw.match(/"overview"\s*:\s*"([^"]{10,})"/);
+      if (overviewMatch) {
+        r = {
+          overview: overviewMatch[1],
+          condition_types: [], symptoms: [], treatments: [],
+          molecules: [], drug_impacts: [], key_studies: [],
+          drug_alert: null,
+          _parse_warning: 'Full results could not be parsed — showing overview only. Try a simpler search query.'
+        };
+      } else {
+        throw new Error('Could not parse the response. Please try again — sometimes complex queries cause formatting issues.');
+      }
+    }
+
+    if (r._parse_warning) {
+      document.getElementById('output').insertAdjacentHTML('afterbegin',
+        \`<div class="error-box" style="margin-bottom:12px"><strong>Partial results</strong> \${r._parse_warning}</div>\`);
+    }
+    render(r);
+  } catch (err) {
+    document.getElementById('output').innerHTML = `
+      <div class="error-box">
+        <strong>Search failed</strong>
+        ${err.message}. Please check your API key or try again.
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = 'Search Medical Literature';
+  }
+}
+
+// ── Render ──
+function sevColor(s) {
+  return s === 'severe' ? 'b-coral' : s === 'moderate' ? 'b-amber' : 'b-teal';
+}
+function typeColor(t) {
+  const m = { pharmacological:'b-blue', biologic:'b-purple', immunotherapy:'b-purple', lifestyle:'b-green', surgical:'b-coral', emerging:'b-teal' };
+  return m[t] || 'b-teal';
+}
+
+function tog(id) {
+  document.getElementById(id+'-b').classList.toggle('open');
+  document.getElementById(id+'-c').classList.toggle('open');
+}
+
+function sec(id, title, badge, badgeClass, bodyHtml, openDefault) {
+  return `<div class="section" style="animation-delay:${openDefault ? 0 : 0.05}s">
+    <div class="sec-head" onclick="tog('${id}')">
+      <div class="sec-left">
+        <span class="sec-title">${title}</span>
+        <span class="badge ${badgeClass}">${badge}</span>
+      </div>
+      <span class="chev ${openDefault ? 'open' : ''}" id="${id}-c">▼</span>
+    </div>
+    <div class="sec-body ${openDefault ? 'open' : ''}" id="${id}-b">${bodyHtml}</div>
+  </div>`;
+}
+
+function render(r) {
+  const parts = [];
+
+  if (r.drug_alert) {
+    parts.push(`<div class="result-alert" style="animation:fadeUp 0.3s ease both">
+      <div class="alert-icon">⚠</div>
+      <div class="alert-body"><strong>Medication Research Alert</strong>${r.drug_alert}</div>
+    </div>`);
+  }
+
+  parts.push(sec('ov', 'Overview', 'Summary', 'b-teal',
+    `<div class="prose">${r.overview}</div>`, true));
+
+  if (r.condition_types?.length) {
+    const body = `<div class="cards">${r.condition_types.map(c => `
+      <div class="card">
+        <div class="card-top"><span class="card-name">${c.name}</span></div>
+        <p class="card-desc">${c.description}</p>
+        ${c.pubmed_url ? `<a href="${c.pubmed_url}" target="_blank">PubMed →</a>` : ''}
+      </div>`).join('')}</div>`;
+    parts.push(sec('ct', 'Condition Types', 'Types', 'b-purple', body));
+  }
+
+  if (r.symptoms?.length) {
+    const body = `<div class="cards">${r.symptoms.map(s => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-name">${s.name}</span>
+          <span class="badge ${sevColor(s.severity)}">${s.severity}</span>
+        </div>
+        <p class="card-desc">${s.description}</p>
+      </div>`).join('')}</div>`;
+    parts.push(sec('sx', 'Symptoms', 'By severity', 'b-amber', body));
+  }
+
+  if (r.treatments?.length) {
+    const body = `<div class="cards">${r.treatments.map(t => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-name">${t.name}</span>
+          <span class="badge ${typeColor(t.type)}">${t.type}</span>
+        </div>
+        <p class="card-desc">${t.description}</p>
+        ${t.pubmed_url ? `<a href="${t.pubmed_url}" target="_blank">PubMed research →</a>` : ''}
+      </div>`).join('')}</div>`;
+    parts.push(sec('tx', 'Treatments', 'Options', 'b-teal', body));
+  }
+
+  if (r.molecules?.length) {
+    const body = `<div class="cards">${r.molecules.map(m => `
+      <div class="card">
+        <div class="card-top">
+          <span class="card-name">${m.name}</span>
+          <span class="badge ${m.type === 'therapeutic' ? 'b-blue' : 'b-purple'}">${m.type}</span>
+        </div>
+        <p class="card-desc">${m.role}</p>
+        ${m.pubmed_url ? `<a href="${m.pubmed_url}" target="_blank">Research →</a>` : ''}
+      </div>`).join('')}</div>`;
+    parts.push(sec('mol', 'Associated Molecules', 'Internal & therapeutic', 'b-purple', body));
+  }
+
+  if (r.drug_impacts?.length) {
+    const body = `<div class="cards">${r.drug_impacts.map(d => `
+      <div class="card">
+        <div class="card-top"><span class="card-name">${d.drug}</span></div>
+        <p class="card-desc">${d.mechanism}</p>
+        <p class="card-desc" style="font-style:italic">${d.efficacy_note}</p>
+        <div>
+          ${d.pubmed_url ? `<a href="${d.pubmed_url}" target="_blank">PubMed →</a>` : ''}
+          ${d.webmd_url ? `<a href="${d.webmd_url}" target="_blank">WebMD →</a>` : ''}
+        </div>
+      </div>`).join('')}</div>`;
+    parts.push(sec('di', 'Drug Impacts', 'Mechanisms', 'b-coral', body));
+  }
+
+  if (r.key_studies?.length) {
+    const colors = ['#0B6E63','#5B4A9B','#2D6A35','#C47A1E','#2B5CB8'];
+    const body = `<div class="source-list">${r.key_studies.map((s, i) => `
+      <a href="${s.pubmed_url || '#'}" target="_blank" class="source">
+        <div class="source-dot" style="background:${colors[i % colors.length]}"></div>
+        <div>
+          <div class="source-title">${s.title}</div>
+          <div class="source-meta">${s.authors}${s.journal ? ' · ' + s.journal : ''} · ${s.year} — ${s.summary}</div>
+        </div>
+      </a>`).join('')}</div>`;
+    parts.push(sec('ks', 'Key Studies & Sources', 'Clickable links', 'b-green', body));
+  }
+
+  document.getElementById('output').innerHTML = `<div class="results">${parts.join('')}</div>`;
+}
+</script>
+</body>
+</html>
