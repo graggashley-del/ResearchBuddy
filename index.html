@@ -775,36 +775,58 @@ async function runSearch() {
     </div>`;
 
   const drugNote = drugs.length
-    ? `\n\nThe patient is currently taking: ${drugs.join(', ')}. Include a dedicated section analyzing what research says about these medications in relation to this condition — for example, if they take Xolair but still have reactions, analyze breakthrough reaction patterns, resistance mechanisms, and adjunct or alternative therapies based on published research.`
+    ? `\n\nThe patient is currently taking: ${drugs.join(', ')}. Include a dedicated DRUG_ALERT section analyzing breakthrough reactions and alternative therapies.`
     : '';
 
-  const prompt = `You are a medical research assistant. Search and summarize current medical literature for: ${disease ? 'Condition: ' + disease : ''}${symptoms ? (disease ? ', Symptoms: ' : 'Symptoms: ') + symptoms : ''}.${drugNote}
+  const prompt = `You are a medical research assistant. Summarize medical literature for: ${disease ? 'Condition: ' + disease : ''}${symptoms ? (disease ? ', Symptoms: ' : 'Symptoms: ') + symptoms : ''}.${drugNote}
 
-Return ONLY a valid JSON object (no markdown, no backticks, no extra text) with this exact structure:
-{
-  "overview": "3-4 sentence plain-english clinical overview",
-  "drug_alert": ${drugs.length ? '"Plain english summary specifically about the listed medications — breakthrough reactions, what research shows about continued symptoms, and what alternatives or adjunct therapies exist. Be specific and cite real research patterns."' : 'null'},
-  "condition_types": [
-    {"name": "...", "description": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
-  ],
-  "symptoms": [
-    {"name": "...", "severity": "mild|moderate|severe", "description": "1 sentence"}
-  ],
-  "treatments": [
-    {"name": "...", "type": "pharmacological|biologic|immunotherapy|surgical|lifestyle|emerging", "description": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
-  ],
-  "molecules": [
-    {"name": "...", "type": "endogenous|therapeutic", "role": "1-2 sentences", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM"}
-  ],
-  "drug_impacts": [
-    {"drug": "...", "mechanism": "1-2 sentences", "efficacy_note": "1 sentence on limitations or partial efficacy", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TERM", "webmd_url": "https://www.webmd.com/search/search_results/default.aspx?query=URL_ENCODED_TERM"}
-  ],
-  "key_studies": [
-    {"title": "...", "authors": "Last name et al.", "year": "...", "journal": "...", "summary": "1 sentence plain english summary", "pubmed_url": "https://pubmed.ncbi.nlm.nih.gov/?term=URL_ENCODED_TITLE"}
-  ]
-}
+Respond using EXACTLY this tagged format. Each item on its own line. Use a pipe | to separate fields. Do NOT use pipes inside your text. Keep all text on single lines.
 
-CRITICAL RULES: (1) Return ONLY raw JSON — no markdown, no backticks, no commentary before or after. (2) All string values must use straight double quotes only — never smart/curly quotes. (3) Escape any apostrophes in text as \u0027 or avoid them entirely. (4) No newlines inside string values — use spaces instead. (5) Include 3-5 items per array. (6) Use real accurate medical information. (7) All URLs must be properly encoded. (8) Plain english throughout.`;
+[OVERVIEW]
+Write 3 to 4 plain english sentences about this condition here.
+[/OVERVIEW]
+
+[DRUG_ALERT]
+${drugs.length ? 'Write plain english summary of medication research and alternatives here.' : 'NONE'}
+[/DRUG_ALERT]
+
+[CONDITION_TYPES]
+Name: Type name | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Type name | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Type name | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+[/CONDITION_TYPES]
+
+[SYMPTOMS]
+Name: Symptom | Severity: mild | Desc: Description here
+Name: Symptom | Severity: moderate | Desc: Description here
+Name: Symptom | Severity: severe | Desc: Description here
+Name: Symptom | Severity: severe | Desc: Description here
+[/SYMPTOMS]
+
+[TREATMENTS]
+Name: Treatment | Type: pharmacological | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Treatment | Type: biologic | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Treatment | Type: lifestyle | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Treatment | Type: emerging | Desc: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+[/TREATMENTS]
+
+[MOLECULES]
+Name: Molecule | Type: endogenous | Role: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Molecule | Type: therapeutic | Role: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Name: Molecule | Type: endogenous | Role: Description here | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+[/MOLECULES]
+
+[DRUG_IMPACTS]
+Drug: Name | Mechanism: Description here | Efficacy: Limitation here | PURL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms | WURL: https://www.webmd.com/search/search_results/default.aspx?query=name
+Drug: Name | Mechanism: Description here | Efficacy: Limitation here | PURL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms | WURL: https://www.webmd.com/search/search_results/default.aspx?query=name
+Drug: Name | Mechanism: Description here | Efficacy: Limitation here | PURL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms | WURL: https://www.webmd.com/search/search_results/default.aspx?query=name
+[/DRUG_IMPACTS]
+
+[KEY_STUDIES]
+Title: Study title | Authors: Author et al | Year: YYYY | Journal: Journal | Desc: Plain english summary | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Title: Study title | Authors: Author et al | Year: YYYY | Journal: Journal | Desc: Plain english summary | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+Title: Study title | Authors: Author et al | Year: YYYY | Journal: Journal | Desc: Plain english summary | URL: https://pubmed.ncbi.nlm.nih.gov/?term=search+terms
+[/KEY_STUDIES]`;
 
   try {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -830,44 +852,42 @@ CRITICAL RULES: (1) Return ONLY raw JSON — no markdown, no backticks, no comme
     }
 
     const data = await res.json();
-    const text = data.content.map(b => b.text || '').join('');
+    const raw = data.content.map(b => b.text || '').join('');
 
-    // Robustly extract and clean JSON from response
-    const match = text.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Could not parse response — no JSON found.');
-
-    // Clean common issues: smart quotes, control characters, unescaped newlines inside strings
-    let raw = match[0];
-    // Replace smart quotes with straight quotes
-    raw = raw.replace(/[\u2018\u2019]/g, "\'").replace(/[\u201C\u201D]/g, '\"');
-    // Remove control characters except tabs and newlines
-    raw = raw.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
-
-    let r;
-    try {
-      r = JSON.parse(raw);
-    } catch(parseErr) {
-      // Fallback: ask the model to return a simpler, safe version
-      console.error('JSON parse error, attempting recovery...', parseErr.message);
-      // Try to salvage by extracting just the overview at minimum
-      const overviewMatch = raw.match(/"overview"\s*:\s*"([^"]{10,})"/);
-      if (overviewMatch) {
-        r = {
-          overview: overviewMatch[1],
-          condition_types: [], symptoms: [], treatments: [],
-          molecules: [], drug_impacts: [], key_studies: [],
-          drug_alert: null,
-          _parse_warning: 'Full results could not be parsed — showing overview only. Try a simpler search query.'
-        };
-      } else {
-        throw new Error('Could not parse the response. Please try again — sometimes complex queries cause formatting issues.');
-      }
+    function getSection(tag) {
+      const re = new RegExp('\\[' + tag + '\\]([\\s\\S]*?)\\[\\/' + tag + '\\]');
+      const m = raw.match(re);
+      return m ? m[1].trim() : '';
     }
 
-    if (r._parse_warning) {
-      document.getElementById('output').insertAdjacentHTML('afterbegin',
-        \`<div class="error-box" style="margin-bottom:12px"><strong>Partial results</strong> \${r._parse_warning}</div>\`);
+    function parseLines(section) {
+      return section.split('\n').map(l => l.trim()).filter(l => l.length > 2);
     }
+
+    function fields(line) {
+      const f = {};
+      line.split(' | ').forEach(part => {
+        const colon = part.indexOf(': ');
+        if (colon > -1) {
+          f[part.slice(0, colon).trim().toLowerCase()] = part.slice(colon + 2).trim();
+        }
+      });
+      return f;
+    }
+
+    const drugAlertRaw = getSection('DRUG_ALERT');
+    const r = {
+      overview: getSection('OVERVIEW'),
+      drug_alert: (!drugAlertRaw || drugAlertRaw === 'NONE') ? null : drugAlertRaw,
+      condition_types: parseLines(getSection('CONDITION_TYPES')).map(l => { const f = fields(l); return { name: f.name, description: f.desc, pubmed_url: f.url }; }).filter(x => x.name),
+      symptoms: parseLines(getSection('SYMPTOMS')).map(l => { const f = fields(l); return { name: f.name, severity: f.severity || 'moderate', description: f.desc }; }).filter(x => x.name),
+      treatments: parseLines(getSection('TREATMENTS')).map(l => { const f = fields(l); return { name: f.name, type: f.type || 'pharmacological', description: f.desc, pubmed_url: f.url }; }).filter(x => x.name),
+      molecules: parseLines(getSection('MOLECULES')).map(l => { const f = fields(l); return { name: f.name, type: f.type || 'endogenous', role: f.role, pubmed_url: f.url }; }).filter(x => x.name),
+      drug_impacts: parseLines(getSection('DRUG_IMPACTS')).map(l => { const f = fields(l); return { drug: f.drug, mechanism: f.mechanism, efficacy_note: f.efficacy, pubmed_url: f.purl, webmd_url: f.wurl }; }).filter(x => x.drug),
+      key_studies: parseLines(getSection('KEY_STUDIES')).map(l => { const f = fields(l); return { title: f.title, authors: f.authors, year: f.year, journal: f.journal, summary: f.desc, pubmed_url: f.url }; }).filter(x => x.title),
+    };
+
+    if (!r.overview) throw new Error('No results returned. Please try again.');
     render(r);
   } catch (err) {
     document.getElementById('output').innerHTML = `
